@@ -82,8 +82,9 @@ Mesh2DRenderer はテクスチャ付き四角形の合成とステンシルの�
 
 ## 予定
 
-- リモートを決めて吉里吉里Z 本体の `external/kzgpu` を submodule にする (今はビルド時に `KRKRZ_KZGPU_DIR` で場所を渡す)
+- 吉里吉里Z 本体の `external/kzgpu` を submodule にする (リモートは wamsoft/kzgpu。今はビルド時に `KRKRZ_KZGPU_DIR` で場所を渡す)
 
 ## ライセンス
 
-未定 (吉里吉里Z 本体とそろえる予定)。
+MIT (`LICENSE`)。SDL3 (zlib) はビルド時に取得してリンクする (同梱しない)。シェーダーの変換 (`tools/gpushaderc.py`) は
+Vulkan SDK の glslangValidator / spirv-cross を外部コマンドとして呼ぶだけで、同梱しない。
