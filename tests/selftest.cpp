@@ -232,6 +232,15 @@ static void TestHostApi( Device* dev )
 	std::snprintf( buf, sizeof(buf), "HostApi beforeDraw called (%d)", before );
 	Check( before >= 2, buf );
 	ClearCurrentTarget();
+	// 描画先をその都度問い合わせる形 (吉里吉里Z の Canvas)。同じ内容をもう一度描くので結果は変わらない
+	bool providing = true;
+	int pbefore = 0;
+	SetCurrentTargetProvider( [&]( DrawTarget& t ) { if( !providing ) return false; t = tg; return true; }, [&pbefore] { pbefore++; } );
+	Check( api->getCurrentTarget( &info ) == 1 && info.width == W, "HostApi provider getCurrentTarget" );
+	Check( kzgpu_test_plugin_draw( api, 0, 0, 32, 32 ) != 0 && pbefore >= 1, "HostApi provider draw" );
+	providing = false;
+	Check( api->getCurrentTarget( &info ) == 0, "HostApi provider outside drawing" );
+	SetCurrentTargetProvider( nullptr );
 	dev->EndPass();
 
 	std::vector<uint8_t> px( W * H * 4 );

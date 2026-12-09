@@ -27,6 +27,11 @@ void SetHostMesh2D( Mesh2DRenderer* mesh );
 void SetCurrentTarget( const DrawTarget& target, std::function<void()> beforeDraw = nullptr );
 void ClearCurrentTarget();
 
+//! 描画先をその都度ホストに問い合わせる (SetCurrentTarget が無いときに使う)。
+//! 描画中の入れ子や行列・クリップがホスト側で頻繁に変わる場合 (吉里吉里Z の Canvas) 向け。
+//! provider は描画中なら target を埋めて true、描画中でなければ false を返す。nullptr で外す
+void SetCurrentTargetProvider( std::function<bool( DrawTarget& target )> provider, std::function<void()> beforeDraw = nullptr );
+
 //! 内部の状態を捨てる (Device::Shutdown の前に呼ぶ)
 void ResetHostApi();
 

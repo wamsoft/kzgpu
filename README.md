@@ -71,11 +71,18 @@ Mesh2DRenderer はテクスチャ付き四角形の合成とステンシルの�
   - `KZGPU_MESH2D_TEXTURE_RGBA` を追加 (RGBA の実テクスチャで持ち、RGBA の更新で並べ替えない)
 - シェーダープログラムの中核 (`ShaderProgram`) を TJS のクラスから切り離した
 - 外部描画部との契約を純 C の関数表 (`kzgpu_host_api`) にした。吉里吉里の `TVPGpuGetTextureInfo` (TJS の値を受ける) だけは入れていない
+- 描画先をその都度ホストに問い合わせる `SetCurrentTargetProvider` を追加 (描画中の入れ子や行列・クリップがホスト側で頻繁に変わる吉里吉里の Canvas 向け)
+- `HostHooks::configureDevice` を追加 (デバイスを作る直前に `DeviceCreateParams` を書き換える。フック登録時にまだ起動オプションを読めないホスト向け)
+- 関数表の関数は例外を外へ出さない (ホストの Fatal が投げる例外も含めて受け止めてログに出す)
+
+## 使っているエンジン
+
+- 吉里吉里Z (2026-12-10〜): GPU モード (`KRKRZ_CANVAS_GPU`) で `KRKRZ_KZGPU_DIR` のソースを本体に直接組み込む。フックは本体の `GpuHostKrkrz.cpp`、tp_stub の `TVPGpu*` はこの関数表を呼ぶ包みで、表そのものも `TVPGpuGetHostApi()` で渡す
+- jsengine: GPU 版 (`JSENGINE_RENDER=GPU`) で `add_subdirectory`
 
 ## 予定
 
-- 吉里吉里Z 本体をこのライブラリの上に載せ直す (submodule 化)
-- 吉里吉里の GpuPluginIntf を関数表の上に載せる (`TVPGpu*` は残して中で表を呼ぶ)
+- リモートを決めて吉里吉里Z 本体の `external/kzgpu` を submodule にする (今はビルド時に `KRKRZ_KZGPU_DIR` で場所を渡す)
 
 ## ライセンス
 

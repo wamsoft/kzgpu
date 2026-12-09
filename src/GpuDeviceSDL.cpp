@@ -972,7 +972,8 @@ Device* CreatePlatformDevice()
 {
 	if( !SDL_WasInit( SDL_INIT_VIDEO ) ) SDL_InitSubSystem( SDL_INIT_VIDEO );
 	// ドライバ名はホストが SetDeviceCreateParams で渡す (吉里吉里は -gpudriver から詰める)
-	const DeviceCreateParams& params = GetDeviceCreateParams();
+	DeviceCreateParams params = GetDeviceCreateParams();
+	if( GetHostHooks().configureDevice ) GetHostHooks().configureDevice( params );
 	const char* driver = params.driver.empty() ? nullptr : params.driver.c_str();
 	SDL_PropertiesID props = SDL_CreateProperties();
 	SDL_SetBooleanProperty( props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_SPIRV_BOOLEAN, true );

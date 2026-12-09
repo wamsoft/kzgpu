@@ -23,6 +23,12 @@ namespace TVPGpu {
 
 enum class LogLevel : uint8_t { Debug, Info, Warn, Error };
 
+//! 共有デバイス (Device::Get) を作るときの指定
+struct DeviceCreateParams {
+	std::string driver;   //!< SDL_GPU のドライバ名 ("vulkan" / "direct3d12" / "metal" ...)。空なら SDL に任せる
+	int debug = -1;       //!< SDL_GPU のデバッグモード。-1 = ビルド既定 (Debug ビルドのみ有効)、0 / 1 で明示
+};
+
 struct HostHooks {
 	//! ログ (UTF-8)
 	std::function<void( LogLevel level, const std::string& message )> log;
@@ -36,17 +42,15 @@ struct HostHooks {
 	std::function<std::vector<std::string>()> userShaderPacks;
 	//! 見つからなかったシェーダーのソースを書き出すフォルダ (末尾の / 付き。空なら書き出さない)
 	std::function<std::string()> shaderCollectDir;
+	//! 共有デバイスを作る直前に呼ぶ (SetDeviceCreateParams の値を渡すので、書き換えてよい)。
+	//! 起動オプションをフック登録時にはまだ読めないホスト (吉里吉里Z) 向け
+	std::function<void( DeviceCreateParams& params )> configureDevice;
 };
 
 //! フックを登録する (デバイス生成より前に 1 回)
 void SetHostHooks( const HostHooks& hooks );
 const HostHooks& GetHostHooks();
 
-//! 共有デバイス (Device::Get) を作るときの指定
-struct DeviceCreateParams {
-	std::string driver;   //!< SDL_GPU のドライバ名 ("vulkan" / "direct3d12" / "metal" ...)。空なら SDL に任せる
-	int debug = -1;       //!< SDL_GPU のデバッグモード。-1 = ビルド既定 (Debug ビルドのみ有効)、0 / 1 で明示
-};
 void SetDeviceCreateParams( const DeviceCreateParams& params );
 const DeviceCreateParams& GetDeviceCreateParams();
 
