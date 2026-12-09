@@ -8,6 +8,9 @@
 #include "GpuHost.h"
 #include "GpuShaderLibrary.h"
 #include "GpuMesh2D.h"
+#include "GpuHostApi.h"
+
+extern "C" int kzgpu_test_plugin_draw( const kzgpu_host_api* api, float x0, float y0, float x1, float y1 );
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
@@ -196,6 +199,55 @@ static void TestMesh2D( Device* dev )
 	m2d.ReleaseTexture( tex );
 }
 
+//---------------------------------------------------------------------------
+// 関数表 (kzgpu_host_api): C で書いた描画部がホストの描画先へ描く
+//---------------------------------------------------------------------------
+static void TestHostApi( Device* dev )
+{
+	const uint32_t W = 32, H = 32;
+	TextureDesc td;
+	td.width = W; td.height = H; td.format = TextureFormat::RGBA8; td.renderTarget = true;
+	auto rt = dev->CreateTexture( td );
+	const kzgpu_host_api* api = GetHostApi();
+	Check( api && api->size == sizeof(kzgpu_host_api) && api->version == KZGPU_HOST_API_VERSION, "HostApi table" );
+
+	// 描画中でなければ描けない
+	kzgpu_texture_info info = {};
+	info.size = sizeof(info);
+	Check( api->getCurrentTarget( &info ) == 0, "HostApi no target outside drawing" );
+
+	dev->BeginPass( rt.get(), nullptr );
+	const float black[4] = { 0, 0, 0, 1 };
+	dev->ClearColor( black );
+	dev->SetViewport( { 0, 0, (int32_t)W, (int32_t)H } );
+	DrawTarget tg;
+	tg.target = rt.get(); tg.width = W; tg.height = H;
+	tg.clip = true; tg.clipRect = { 0, 0, 24, (int32_t)H };   // 右の 8 px は切る
+	int before = 0;
+	SetCurrentTarget( tg, [&before] { before++; } );
+	Check( api->getCurrentTarget( &info ) == 1 && info.width == W && (info.flags & KZGPU_TEXTURE_RENDER_TARGET), "HostApi getCurrentTarget" );
+	// 左半分 (0..16) は黄の画素、右半分 (16..32) は透明の画素
+	Check( kzgpu_test_plugin_draw( api, 0, 0, 32, 32 ) != 0, "HostApi plugin (C) draw" );
+	char buf[160];
+	std::snprintf( buf, sizeof(buf), "HostApi beforeDraw called (%d)", before );
+	Check( before >= 2, buf );
+	ClearCurrentTarget();
+	dev->EndPass();
+
+	std::vector<uint8_t> px( W * H * 4 );
+	bool read = dev->ReadPixels( rt.get(), 0, 0, W, H, px.data(), W * 4 );
+	dev->Submit();
+	Check( read, "HostApi ReadPixels" );
+	if( !read ) return;
+	const uint8_t* l = &px[( 16 * W + 4 ) * 4];
+	const uint8_t* r = &px[( 16 * W + 28 ) * 4];
+	std::snprintf( buf, sizeof(buf), "HostApi left = yellow (%d,%d,%d)", l[0], l[1], l[2] );
+	Check( l[0] == 255 && l[1] == 255 && l[2] == 0, buf );
+	std::snprintf( buf, sizeof(buf), "HostApi right = black (%d,%d,%d)", r[0], r[1], r[2] );
+	Check( r[0] == 0 && r[1] == 0 && r[2] == 0, buf );
+	ResetHostApi();
+}
+
 int main( int argc, char** argv )
 {
 	if( !SDL_Init( SDL_INIT_VIDEO ) ) { std::printf( "SDL_Init failed: %s\n", SDL_GetError() ); return 2; }
@@ -214,6 +266,7 @@ int main( int argc, char** argv )
 		TestFill( dev, TextureFormat::BGRA8, "BGRA8" );
 		TestFill( dev, TextureFormat::RGBA8, "RGBA8" );
 		TestMesh2D( dev );
+		TestHostApi( dev );
 
 		// Fatal がフック無しで std::runtime_error になること
 		bool thrown = false;

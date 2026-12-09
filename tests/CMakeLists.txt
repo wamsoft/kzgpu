@@ -1,4 +1,4 @@
-add_executable(kzgpu_selftest selftest.cpp)
+add_executable(kzgpu_selftest selftest.cpp plugin_c.c)
 target_link_libraries(kzgpu_selftest PRIVATE kzgpu::kzgpu)
 if (MSVC)
 	target_compile_options(kzgpu_selftest PRIVATE /utf-8)

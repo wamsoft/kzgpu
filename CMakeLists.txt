@@ -47,6 +47,7 @@ add_library(kzgpu STATIC
 	src/GpuShaderLibrary.cpp
 	src/GpuShaderProgram.cpp
 	src/GpuMesh2D.cpp
+	src/GpuHostApi.cpp
 )
 add_library(kzgpu::kzgpu ALIAS kzgpu)
 target_include_directories(kzgpu
