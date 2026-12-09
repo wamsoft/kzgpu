@@ -980,7 +980,7 @@ Device* CreatePlatformDevice()
 	SDL_SetBooleanProperty( props, SDL_PROP_GPU_DEVICE_CREATE_SHADERS_PRIVATE_BOOLEAN, true );
 	// DXIL (D3D12) は Xbox と、-gpudriver=direct3d12 で明示したときだけ要求する。
 	// SDL は D3D12 を Vulkan より先に試すので、常に要求すると Windows の既定が
-	// D3D12 に変わり、SPIR-V だけのシェーダーパックを持つ案件が動かなくなる。
+	// D3D12 に変わり、SPIR-V だけのシェーダーパックを持つアプリが動かなくなる。
 	bool wantDxil = driver && SDL_strcasecmp( driver, "direct3d12" ) == 0;
 #if defined(SDL_PLATFORM_XBOXONE) || defined(SDL_PLATFORM_XBOXSERIES)
 	wantDxil = true;
