@@ -45,6 +45,8 @@ add_library(kzgpu STATIC
 	src/GpuDevice.cpp
 	src/GpuDeviceSDL.cpp
 	src/GpuShaderLibrary.cpp
+	src/GpuShaderProgram.cpp
+	src/GpuMesh2D.cpp
 )
 add_library(kzgpu::kzgpu ALIAS kzgpu)
 target_include_directories(kzgpu

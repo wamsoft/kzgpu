@@ -7,10 +7,12 @@
 #include "GpuDevice.h"
 #include "GpuHost.h"
 #include "GpuShaderLibrary.h"
+#include "GpuMesh2D.h"
 
 #include <SDL3/SDL.h>
 #include <SDL3/SDL_main.h>
 #include <cstdio>
+#include <array>
 #include <cstring>
 #include <exception>
 #include <vector>
@@ -116,6 +118,84 @@ static void TestFill( Device* dev, TextureFormat fmt, const char* label )
 	Check( at( 56, 32, R ) == 0 && at( 56, 32, 1 ) == 0 && at( 56, 32, B ) == 255 && at( 56, 32, 3 ) == 255, buf );
 }
 
+//---------------------------------------------------------------------------
+// Mesh2DRenderer: テクスチャ付き四角形 + ステンシルのマスク
+//---------------------------------------------------------------------------
+static void TestMesh2D( Device* dev )
+{
+	const uint32_t W = 64, H = 64;
+	TextureDesc td;
+	td.width = W; td.height = H; td.format = TextureFormat::RGBA8; td.renderTarget = true;
+	auto rt = dev->CreateTexture( td );
+	TextureDesc sd;
+	sd.width = W; sd.height = H; sd.format = TextureFormat::D32F_S8; sd.renderTarget = true;
+	auto ds = dev->CreateTexture( sd );
+
+	Mesh2DRenderer m2d( dev );
+	// 2x1 のテクスチャ: 左 = 赤、右 = 半透明の白
+	void* tex = m2d.CreateTexture( 2, 1, KZGPU_MESH2D_TEXTURE_RGBA );
+	Check( tex != nullptr, "Mesh2D CreateTexture" );
+	const uint8_t pix[8] = { 255, 0, 0, 255,  255, 255, 255, 128 };
+	Check( m2d.UpdateTexture( tex, 0, 0, 2, 1, pix, 8, KZGPU_MESH2D_PIXEL_RGBA ), "Mesh2D UpdateTexture" );
+
+	// 四角形 (0,0)-(64,32) にテクスチャ (u は 0〜1。端の 1/4 はテクセルの中心より外なので混ざらない)、(0,32)-(64,64) は白で塗る (マスクの確かめ用)
+	const float pos[] = { 0,0, 64,0, 0,32, 64,32,   0,32, 64,32, 0,64, 64,64,   0,32, 32,32, 0,64, 32,64 };
+	const float uv[]  = { 0,0.5f, 1,0.5f, 0,0.5f, 1,0.5f,  0,0, 1,0, 0,1, 1,1,  0,0, 1,0, 0,1, 1,1 };
+	const uint32_t green = 0xff00ff00u;   // メモリ上 R,G,B,A = 0,255,0,255
+	const uint32_t col[] = { 0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu, green,green,green,green, 0xffffffffu,0xffffffffu,0xffffffffu,0xffffffffu };
+	const uint32_t idx[] = { 0,1,2, 2,1,3,  4,5,6, 6,5,7,  8,9,10, 10,9,11 };
+
+	kzgpu_mesh2d_item items[4] = {};
+	for( auto& it : items ) { it.colorScale = 1.0f; it.type = KZGPU_MESH2D_ITEM_DRAW; }
+	// 0: 上半分にテクスチャ (通常合成)
+	items[0].texture = tex; items[0].firstIndex = 0; items[0].indexCount = 6;
+	// 1: ステンシルを 0 で塗る
+	items[1].type = KZGPU_MESH2D_ITEM_CLEAR_STENCIL; items[1].stencilRef = 0;
+	// 2: 下半分の左側 (32 幅) を形として書く (ref 1)
+	items[2].stencil = KZGPU_MESH2D_STENCIL_WRITE; items[2].stencilRef = 1; items[2].firstIndex = 12; items[2].indexCount = 6;
+	// 3: 下半分全体を緑で、ステンシル 1 のところだけ
+	items[3].stencil = KZGPU_MESH2D_STENCIL_TEST; items[3].stencilRef = 1; items[3].firstIndex = 6; items[3].indexCount = 6;
+
+	kzgpu_mesh2d_batch b = {};
+	b.size = sizeof(b); b.itemSize = sizeof(kzgpu_mesh2d_item);
+	b.matrix[0] = 1; b.matrix[3] = 1;
+	b.opacity = 1.0f;
+	b.positions = pos; b.texCoords = uv; b.colors = col; b.vertexCount = 12;
+	b.indices = idx; b.indexCount = 18;
+	b.items = items; b.itemCount = 4;
+
+	DrawTarget tg;
+	tg.target = rt.get(); tg.width = W; tg.height = H; tg.depthStencil = ds.get();
+
+	dev->BeginPass( rt.get(), nullptr );
+	const float black[4] = { 0, 0, 0, 1 };
+	dev->ClearColor( black );
+	dev->SetViewport( { 0, 0, (int32_t)W, (int32_t)H } );
+	Check( m2d.Draw( tg, b ), "Mesh2D Draw" );
+	char buf[160];
+	std::snprintf( buf, sizeof(buf), "Mesh2D drew 3 items (got %u)", m2d.LastDrawn() );
+	Check( m2d.LastDrawn() == 3, buf );
+	dev->EndPass();
+
+	std::vector<uint8_t> px( W * H * 4 );
+	bool read = dev->ReadPixels( rt.get(), 0, 0, W, H, px.data(), W * 4 );
+	dev->Submit();
+	Check( read, "Mesh2D ReadPixels" );
+	if( !read ) { m2d.ReleaseTexture( tex ); return; }
+	auto p = [&]( uint32_t x, uint32_t y ) { const uint8_t* q = &px[( y * W + x ) * 4]; return std::array<int,4>{ q[0], q[1], q[2], q[3] }; };
+	auto near = []( int a, int b ) { return a >= b - 3 && a <= b + 3; };
+	auto a = p( 4, 16 ), bb = p( 60, 16 ), c = p( 16, 48 ), d = p( 48, 48 );
+	std::snprintf( buf, sizeof(buf), "Mesh2D texture left = red (%d,%d,%d,%d)", a[0], a[1], a[2], a[3] );
+	Check( a[0] == 255 && a[1] == 0 && a[2] == 0, buf );
+	std::snprintf( buf, sizeof(buf), "Mesh2D texture right = 50%% white over black (%d,%d,%d,%d)", bb[0], bb[1], bb[2], bb[3] );
+	Check( near( bb[0], 128 ) && near( bb[1], 128 ) && near( bb[2], 128 ), buf );
+	std::snprintf( buf, sizeof(buf), "Mesh2D stencil inside = green (%d,%d,%d,%d)", c[0], c[1], c[2], c[3] );
+	Check( c[0] == 0 && c[1] == 255 && c[2] == 0, buf );
+	std::snprintf( buf, sizeof(buf), "Mesh2D stencil outside = black (%d,%d,%d,%d)", d[0], d[1], d[2], d[3] );
+	Check( d[0] == 0 && d[1] == 0 && d[2] == 0, buf );
+	m2d.ReleaseTexture( tex );
+}
+
 int main( int argc, char** argv )
 {
 	if( !SDL_Init( SDL_INIT_VIDEO ) ) { std::printf( "SDL_Init failed: %s\n", SDL_GetError() ); return 2; }
@@ -133,6 +213,7 @@ int main( int argc, char** argv )
 		Check( dev->SupportsRenderTarget( TextureFormat::RGBA8 ), "RGBA8 render target supported" );
 		TestFill( dev, TextureFormat::BGRA8, "BGRA8" );
 		TestFill( dev, TextureFormat::RGBA8, "RGBA8" );
+		TestMesh2D( dev );
 
 		// Fatal がフック無しで std::runtime_error になること
 		bool thrown = false;
