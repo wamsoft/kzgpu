@@ -6,7 +6,7 @@
 // SDL の入出力で動く。
 //
 // - 吉里吉里Z: TVPLOG_* / TVPThrowExceptionMessage / Storage / -gpudriver 等で埋める
-// - jsengine / novelengine: 各エンジンのログ・ファイル層で埋める
+// - ほかのエンジン: それぞれのログ・ファイル層で埋める
 //---------------------------------------------------------------------------
 #ifndef KZGPU_GpuHostH
 #define KZGPU_GpuHostH

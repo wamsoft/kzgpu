@@ -3,7 +3,7 @@
 //
 // 変換済みパック (ShaderLibrary) から引いた Program と、stage ごとの uniform ブロック
 // (std140) を持つ。スクリプトの値から書く処理は各エンジンがこの上に載せる
-// (吉里吉里なら tTJSVariant、jsengine なら JSValue)。
+// (吉里吉里なら tTJSVariant、ほかのエンジンならそのスクリプト言語の値)。
 //---------------------------------------------------------------------------
 #ifndef KZGPU_GpuShaderProgramH
 #define KZGPU_GpuShaderProgramH

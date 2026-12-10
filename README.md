@@ -77,12 +77,8 @@ Mesh2DRenderer はテクスチャ付き四角形の合成とステンシルの�
 
 ## 使っているエンジン
 
-- 吉里吉里Z (2026-12-10〜): GPU モード (`KRKRZ_CANVAS_GPU`) で `KRKRZ_KZGPU_DIR` のソースを本体に直接組み込む。フックは本体の `GpuHostKrkrz.cpp`、tp_stub の `TVPGpu*` はこの関数表を呼ぶ包みで、表そのものも `TVPGpuGetHostApi()` で渡す
-- jsengine: GPU 版 (`JSENGINE_RENDER=GPU`) で `add_subdirectory`
-
-## 予定
-
-- 吉里吉里Z 本体の `external/kzgpu` を submodule にする (リモートは wamsoft/kzgpu。今はビルド時に `KRKRZ_KZGPU_DIR` で場所を渡す)
+- 吉里吉里Z (2026-12-10〜): 本体の submodule `external/kzgpu` (場所は `KRKRZ_KZGPU_DIR` で変えられる)。GPU モード (`KRKRZ_CANVAS_GPU`) でそのソースを本体に直接組み込む。フックは本体の `GpuHostKrkrz.cpp`、tp_stub の `TVPGpu*` はこの関数表を呼ぶ包みで、表そのものも `TVPGpuGetHostApi()` で渡す
+- ほかの SDL_GPU 系エンジン: `add_subdirectory` で組み込む
 
 ## ライセンス
 

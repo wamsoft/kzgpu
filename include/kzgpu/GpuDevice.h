@@ -26,7 +26,7 @@ enum class TextureFormat : uint8_t {
 	BGRA8,      // krkrz の Bitmap と同じメモリ並び (B,G,R,A)。色テクスチャ・描画先の既定
 	A8,         // α のみ (サンプル結果は (0,0,0,a))。GL の GL_ALPHA 相当
 	D32F_S8,    // 深度・ステンシル (D24S8 は持たない機種があるので使わない)
-	RGBA8,      // R,G,B,A の並び (jsengine の Canvas2D・画像・動画など)。BGRA8 と色の意味は同じ。kzgpu で追加
+	RGBA8,      // R,G,B,A の並び (Canvas2D・画像・動画などを RGBA で持つエンジン向け)。BGRA8 と色の意味は同じ。kzgpu で追加
 };
 
 enum class PrimitiveType : uint8_t { TriangleList, TriangleStrip, LineList, LineStrip, PointList };
