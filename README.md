@@ -15,7 +15,7 @@
 | `include/kzgpu/GpuShaderLibrary.h` | パックの登録と検索 (ソースのハッシュで引く)、組み込みシェーダーのソース、見つからないソースの収集 |
 | `include/kzgpu/GpuShaderProgram.h` | シェーダープログラムの中核 (パックから引いた Program + stage ごとの uniform ブロック、`SetUniformFloats` / `SetUniformInts`) |
 | `include/kzgpu/GpuMesh2D.h` + `kzgpu_mesh2d.h` | 2D メッシュの実行部 (`Mesh2DRenderer`) と描画先の口 (`DrawTarget`)。batch / item の構造体は純 C で、吉里吉里の `tTVPGpuMesh2DBatch` と同じ配置 |
-| `include/kzgpu/kzgpu_host_api.h` + `GpuHostApi.h` | 外部描画部 (プラグイン) へ GPU を渡す純 C の関数表 (`kzgpu_host_api`) と、ホスト側でそれを組み立てる口 (`GetHostApi` / `SetCurrentTarget` / `SetHostMesh2D`)。吉里吉里の `TVPGpu*` (GpuPluginIntf.h) と同じ意味・同じ構造体の配置 |
+| `include/kzgpu/kzgpu_host_api.h` + `GpuHostApi.h` | 外部描画部 (プラグイン) へ GPU を渡す純 C の関数表 (`kzgpu_host_api`) と、ホスト側でそれを組み立てる口 (`GetHostApi` / `SetCurrentTarget` / `SetHostMesh2D`)。吉里吉里の `TVPGpu*` (GpuPluginIntf.h) と同じ意味・同じ構造体の配置。SDL_GPU を持たないホスト (OpenGL ES など) は 2D メッシュの 4 関数だけを実装してよい (吉里吉里の OpenGL ES 版がそうしている。描画部は `getDevice` ではなく 4 関数の有無で判定する) |
 | `src/GpuDeviceSDL.cpp` | SDL_GPU の実装 (Vulkan / D3D12 / Metal / 機種専用形式) |
 | `shaders/` + `src/GpuBuiltinShaders*.inc` | 組み込みシェーダー (default / fill / transition / clip / effect / mesh2d)。SPIR-V / DXIL / MSL を生成済みで置いている |
 | `tools/gpushaderc.py` | GLSL ES → `#version 450` → SPIR-V / DXIL / MSL / 機種専用形式 へのオフライン変換とパック作成 |

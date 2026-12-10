@@ -12,6 +12,11 @@
  *   - テクスチャのハンドル (kzgpu_texture_info::texture) はフレームをまたいで持たない
  *   - メインスレッドからだけ呼ぶ
  *   - 構造体は先頭の size で版を見分ける。足すときは末尾に足し、古い呼び出し側が壊れないようにする
+ *
+ * SDL_GPU を持たないホスト (OpenGL ES など) は、2D メッシュの 4 関数 (createMesh2DTexture /
+ * updateMesh2DTexture / releaseMesh2DTexture / drawMesh2D) だけを実装してよい。そのとき
+ * getDevice / beginExternal は NULL を返し、getCurrentTarget は大きさだけを返す (texture / format は 0)。
+ * 2D メッシュだけで描く描画部は、getDevice ではなく 4 関数が揃っているかで «描けるか» を判定する。
  *-------------------------------------------------------------------------*/
 #ifndef KZGPU_HOST_API_H
 #define KZGPU_HOST_API_H
